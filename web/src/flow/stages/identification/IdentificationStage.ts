@@ -51,10 +51,17 @@ export const PasswordManagerPrefill: {
     totp?: string;
 } = {};
 
-export const OR_LIST_FORMATTERS: Intl.ListFormat = new Intl.ListFormat("default", {
-    style: "short",
-    type: "disjunction",
-});
+// `@lit/localize` no longer re-exports `getLocale` at the top level (it
+// is returned from `configureLocalization` instead, see
+// LocaleContextController), so read the active locale from the
+// document's `lang` attribute. The LocaleContextController keeps that
+// attribute in sync with the active locale, so the formatter follows
+// runtime locale changes.
+export const orListFormatter = (): Intl.ListFormat =>
+    new Intl.ListFormat(document.documentElement.lang || undefined, {
+        style: "short",
+        type: "disjunction",
+    });
 
 const UI_FIELDS: { [key: string]: string } = {
     [UserFieldsEnum.Username]: msg("Username"),
@@ -353,7 +360,7 @@ export class IdentificationStage extends BaseStage<
 
         const offerRecovery = flowDesignation === FlowDesignationEnum.Recovery;
         const type = fields.length === 1 && fields[0] === UserFieldsEnum.Email ? "email" : "text";
-        const label = OR_LIST_FORMATTERS.format(fields.map((f) => UI_FIELDS[f]));
+        const label = orListFormatter().format(fields.map((f) => UI_FIELDS[f]));
 
         // prettier-ignore
         return html`${offerRecovery ? this.renderRecoveryMessage() : nothing}
